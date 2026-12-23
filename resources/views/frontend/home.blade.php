@@ -1,357 +1,267 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/jpeg" href="{{ asset('images/hmve.jpg') }}">
-    <title>HMVE - Himpunan Mahasiswa Vokasi Elektro-Elektronika</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body id="top" class="bg-black text-gray-200 antialiased font-sans">
+@extends('frontend.layout')
 
-    <!-- Navbar -->
-    <nav class="fixed w-full z-50 bg-black/90 backdrop-blur-md border-b border-yellow-500/30">
-        <div class="container mx-auto flex items-center justify-between px-4 py-3 sm:px-6 sm:py-4">
-            <a href="{{ url('/') }}" aria-label="HMVE Beranda" class="flex shrink-0 items-center gap-2 sm:gap-3">
-                <img src="{{ asset('images/hmve.jpg') }}" alt="Logo HMVE" class="h-9 w-9 object-contain sm:h-10 sm:w-10">
-                <h1 class="text-xl font-bold tracking-widest text-white sm:text-2xl">HMVE</h1>
-            </a>
-            <ul class="hidden space-x-6 text-sm font-semibold uppercase tracking-widest lg:flex xl:space-x-8">
-                <li><a href="#" class="hover:text-yellow-500 transition">Beranda</a></li>
-                <li>
-                    <details class="group relative">
-                        <summary class="flex cursor-pointer list-none items-center gap-2 hover:text-yellow-500 transition">
-                            Struktur <span aria-hidden="true" class="mt-[-0.2rem] h-2 w-2 rotate-45 border-b-2 border-r-2 border-yellow-500 transition-transform group-open:mt-1 group-open:rotate-[225deg]"></span>
-                        </summary>
-                        <div data-menu-panel class="absolute left-0 top-full z-50 mt-3 max-h-[70vh] w-64 overflow-y-auto border border-zinc-800 bg-black p-4 shadow-xl">
-                            <a href="#struktur" class="mb-4 block border-b border-zinc-800 pb-3 text-xs font-bold uppercase tracking-widest text-gray-400 hover:text-yellow-500">Ringkasan Struktur</a>
-                            @if($biros->isNotEmpty())
-                            <h3 class="mb-2 text-xs font-bold uppercase tracking-widest text-yellow-500">Biro</h3>
-                            <ul class="mb-4 space-y-2">
-                                @foreach($biros as $biro)
-                                <li><a href="{{ route('unit.detail', $biro->slug) }}" class="block normal-case tracking-normal text-gray-300 transition hover:text-yellow-500">{{ $biro->nama }}</a></li>
-                                @endforeach
-                            </ul>
-                            @endif
-                            @if($divisis->isNotEmpty())
-                            <h3 class="mb-2 text-xs font-bold uppercase tracking-widest text-yellow-500">Divisi</h3>
-                            <ul class="space-y-2">
-                                @foreach($divisis as $divisi)
-                                <li><a href="{{ route('unit.detail', $divisi->slug) }}" class="block normal-case tracking-normal text-gray-300 transition hover:text-yellow-500">{{ $divisi->nama }}</a></li>
-                                @endforeach
-                            </ul>
-                            @endif
-                            @if($biros->isEmpty() && $divisis->isEmpty())
-                            <p class="text-sm normal-case tracking-normal text-gray-500">Belum ada Biro atau Divisi.</p>
-                            @endif
-                        </div>
-                    </details>
-                </li>
-                @if($siteContent?->show_join_menu)
-                <li class="hidden sm:block"><a href="{{ route('join') }}" class="hover:text-yellow-500 transition">Bergabung</a></li>
-                @endif
-                @if($siteContent && ($siteContent->sejarah || $siteContent->visi || $siteContent->misi))
-                <li class="hidden lg:block"><a href="#tentang" class="hover:text-yellow-500 transition">Tentang</a></li>
-                @endif
-                @if($publications->isNotEmpty())
-                <li class="hidden lg:block"><a href="#publikasi" class="hover:text-yellow-500 transition">Kegiatan</a></li>
-                @endif
-                @if($siteContent && ($siteContent->contact_email || $siteContent->contact_phone || $siteContent->contact_address || $siteContent->instagram_url || $siteContent->youtube_url || $siteContent->tiktok_url))
-                <li class="hidden lg:block"><a href="#kontak" class="hover:text-yellow-500 transition">Kontak</a></li>
-                @endif
-            </ul>
-            <details class="group relative lg:hidden">
-                <summary class="flex cursor-pointer list-none items-center gap-2 py-2 text-sm font-semibold uppercase tracking-widest text-white hover:text-yellow-500">
-                    Menu
-                    <span aria-hidden="true" class="flex w-4 flex-col gap-1">
-                        <span class="h-0.5 w-full bg-current"></span>
-                        <span class="h-0.5 w-full bg-current"></span>
-                        <span class="h-0.5 w-full bg-current"></span>
-                    </span>
-                </summary>
-                <div data-menu-panel class="absolute right-0 top-full z-50 mt-3 max-h-[75vh] w-[min(90vw,22rem)] overflow-y-auto border border-zinc-800 bg-black p-3 shadow-xl">
-                    <a href="{{ route('home') }}" class="block px-3 py-2 text-sm text-gray-200 hover:text-yellow-500">Beranda</a>
-                    <a href="#struktur" class="block px-3 py-2 text-sm text-gray-200 hover:text-yellow-500">Struktur Organisasi</a>
-                    @if($siteContent?->show_join_menu)
-                    <a href="{{ route('join') }}" class="block px-3 py-2 text-sm text-gray-200 hover:text-yellow-500">Bergabung</a>
-                    @endif
-                    @if($siteContent && ($siteContent->sejarah || $siteContent->visi || $siteContent->misi))
-                    <a href="#tentang" class="block px-3 py-2 text-sm text-gray-200 hover:text-yellow-500">Profil HMVE</a>
-                    @endif
-                    @if($publications->isNotEmpty())
-                    <a href="#publikasi" class="block px-3 py-2 text-sm text-gray-200 hover:text-yellow-500">Kabar, Kegiatan & Karya</a>
-                    @endif
-                    @if($siteContent && ($siteContent->contact_email || $siteContent->contact_phone || $siteContent->contact_address || $siteContent->instagram_url || $siteContent->youtube_url || $siteContent->tiktok_url))
-                    <a href="#kontak" class="block px-3 py-2 text-sm text-gray-200 hover:text-yellow-500">Kontak</a>
-                    @endif
-                    @if($biros->isNotEmpty())
-                    <h2 class="mt-3 border-t border-zinc-800 px-3 pt-3 text-xs font-bold uppercase tracking-widest text-yellow-500">Biro</h2>
-                    @foreach($biros as $biro)
-                    <a href="{{ route('unit.detail', $biro->slug) }}" class="block px-3 py-2 text-sm text-gray-300 hover:text-yellow-500">{{ $biro->nama }}</a>
-                    @endforeach
-                    @endif
-                    @if($divisis->isNotEmpty())
-                    <h2 class="mt-3 border-t border-zinc-800 px-3 pt-3 text-xs font-bold uppercase tracking-widest text-yellow-500">Divisi</h2>
-                    @foreach($divisis as $divisi)
-                    <a href="{{ route('unit.detail', $divisi->slug) }}" class="block px-3 py-2 text-sm text-gray-300 hover:text-yellow-500">{{ $divisi->nama }}</a>
-                    @endforeach
-                    @endif
-                </div>
-            </details>
-        </div>
-    </nav>
+@section('title', 'HMVE - Himpunan Mahasiswa Vokasi Elektro-Elektronika')
 
-    <!-- Hero Section -->
-    <section class="relative w-full min-h-svh flex items-end pb-20 justify-center bg-zinc-950 border-b border-zinc-900">
+@php
+    $hasProfile = $siteContent && ($siteContent->sejarah || $siteContent->visi || $siteContent->misi);
+    $hasContact = $siteContent && ($siteContent->contact_email || $siteContent->contact_phone || $siteContent->contact_address || $siteContent->instagram_url || $siteContent->youtube_url || $siteContent->tiktok_url);
+    $showJoin = $siteContent?->show_join_menu;
+    $units = $biros->concat($divisis);
+@endphp
+
+@section('navigation')
+    @include('frontend.navigation')
+@endsection
+
+@section('content')
+    <section class="site-frame site-hero relative isolate overflow-hidden rounded-[1.6rem] bg-hmve text-white lg:rounded-[2.25rem]">
         @if($siteContent?->hero_image)
-        <img src="{{ asset($siteContent->hero_image) }}" alt="Foto bersama anggota HMVE" class="absolute inset-0 h-full w-full object-cover">
+            <img src="{{ asset($siteContent->hero_image) }}" alt="Foto bersama anggota HMVE" fetchpriority="high" class="hero-photo -z-20 w-full object-cover">
+        @else
+            <div class="circuit-pattern absolute inset-0 -z-20" aria-hidden="true"></div>
         @endif
-        <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
-        <div class="hero-copy relative z-10 mx-auto w-full px-4 text-center">
-            <h2 class="w-full text-center font-extrabold leading-tight tracking-tight">
-                <span class="block whitespace-nowrap text-[clamp(1rem,6vw,3.75rem)] text-white">HIMPUNAN MAHASISWA VOKASI</span>
-                <span class="mt-2 block text-[clamp(1.5rem,7vw,3.75rem)] text-yellow-500">ELEKTRO-ELEKTRONIKA</span>
-            </h2>
-            <p class="mt-3 text-sm font-medium text-white sm:text-base md:text-lg">Universitas Negeri Yogyakarta</p>
-            <div class="w-20 h-1 bg-yellow-500 mx-auto mt-4"></div>
-            @if($siteContent?->show_join_menu)
-            <a href="{{ route('join') }}" class="inline-block mt-8 border border-yellow-500 px-6 py-3 text-sm font-bold uppercase tracking-widest text-yellow-500 transition hover:bg-yellow-500 hover:text-black">Bergabung dengan HMVE</a>
-            @endif
+        <div class="hero-copy">
+            <h1 class="hero-title">HMVE</h1>
+            <p class="hero-subtitle">
+                Himpunan Mahasiswa Vokasi <span class="whitespace-nowrap">Elektro-Elektronika</span><br>
+                Universitas Negeri Yogyakarta
+            </p>
+            <div class="hero-actions mt-5 flex flex-wrap items-center gap-2 sm:mt-8 sm:gap-3">
+                @if($showJoin)
+                    <a href="{{ route('join') }}" class="site-button bg-accent text-forest hover:bg-white">
+                        <span>Bergabung<span class="max-sm:sr-only"> dengan HMVE</span></span> <x-hmve-icon name="up-right" class="size-4" />
+                    </a>
+                @endif
+                <a href="{{ $hasProfile ? '#tentang' : '#struktur' }}" @class([
+                    'site-button',
+                    'border border-white/75 bg-black/15 text-white backdrop-blur-sm hover:bg-white hover:text-forest' => $showJoin,
+                    'bg-accent text-forest hover:bg-white' => ! $showJoin,
+                ])>
+                    {{ $hasProfile ? 'Tentang HMVE' : 'Lihat Struktur' }} <x-hmve-icon name="down" class="size-4" />
+                </a>
+            </div>
         </div>
     </section>
 
-    <!-- Konten Utama -->
-    <div class="container mx-auto space-y-16 px-4 py-12 sm:px-6 sm:py-16 md:space-y-24">
-
-        @if($siteContent && ($siteContent->sejarah || $siteContent->visi || $siteContent->misi))
-        <section id="tentang" data-reveal>
-            <h3 class="text-center text-2xl font-bold text-white uppercase">Profil HMVE</h3>
-            <div class="mx-auto mt-3 mb-8 h-1 w-16 bg-yellow-500"></div>
-            @if($siteContent->sejarah)
-            <p class="mx-auto max-w-4xl text-center leading-relaxed text-gray-300">{{ $siteContent->sejarah }}</p>
-            @endif
-            @if($siteContent->visi || $siteContent->misi)
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8" data-reveal-group>
-                @if($siteContent->visi)
-                <div class="border-t border-yellow-500/50 pt-4 text-center" data-reveal>
-                    <h4 class="text-lg font-bold text-yellow-500 uppercase mb-3">Visi</h4>
-                    <p class="text-gray-300 leading-relaxed whitespace-pre-line">{{ $siteContent->visi }}</p>
-                </div>
+    @if($hasProfile)
+        <section id="tentang" @class([
+            'site-content site-spacing grid items-start gap-9',
+            'lg:grid-cols-[1fr_1.05fr] lg:gap-[8%]' => $siteContent->visi || $siteContent->misi,
+            'max-w-3xl' => ! $siteContent->visi && ! $siteContent->misi,
+        ])>
+            <div data-reveal>
+                <p class="section-label">Profil Himpunan</p>
+                <h2 class="section-title">Mengenal <span class="text-brand-ink">HMVE</span></h2>
+                @if($siteContent->sejarah)
+                    <p class="mt-5 leading-relaxed whitespace-pre-line text-muted">{{ $siteContent->sejarah }}</p>
                 @endif
-                @if($siteContent->misi)
-                <div class="border-t border-yellow-500/50 pt-4 text-center" data-reveal>
-                    <h4 class="text-lg font-bold text-yellow-500 uppercase mb-3">Misi</h4>
-                    @php
-                        $misiItems = preg_split('/\R+/', trim($siteContent->misi));
-                    @endphp
-                    <ol class="mx-auto max-w-3xl list-decimal space-y-3 pl-6 text-left leading-relaxed text-gray-300">
-                        @foreach($misiItems as $misiItem)
-                        <li class="pl-2">{{ preg_replace('/^\d+[.)]\s*/', '', $misiItem) }}</li>
+                <div class="mt-5 flex flex-wrap gap-2 text-brand-ink empty:hidden"><x-hmve-socials :content="$siteContent" /></div>
+                @if($units->isNotEmpty() || $pimpinans->isNotEmpty())
+                    <dl class="mt-6 flex flex-wrap justify-around gap-y-5 border-t border-line pt-5 sm:mt-9 sm:justify-start sm:gap-x-14 sm:pt-7">
+                        @foreach([['Biro', 'units', $biros], ['Divisi', 'structure', $divisis], ['Pimpinan', 'people', $pimpinans]] as [$label, $icon, $records])
+                            @if($records->isNotEmpty())
+                                <div class="flex flex-col items-center gap-1">
+                                    <dt class="text-sm font-medium text-muted">{{ $label }}</dt>
+                                    <dd class="order-first flex flex-col items-center gap-2 text-3xl font-bold">
+                                        <span class="grid size-11 place-items-center rounded-full bg-hmve text-white"><x-hmve-icon :name="$icon" /></span>
+                                        {{ $records->count() }}
+                                    </dd>
+                                </div>
+                            @endif
                         @endforeach
-                    </ol>
-                </div>
+                    </dl>
                 @endif
             </div>
-            @endif
-        </section>
-        @endif
-
-        @if($publications->isNotEmpty())
-        <section id="publikasi" data-reveal>
-            <h3 class="text-center text-2xl font-bold text-white uppercase">Kabar, Kegiatan & Karya</h3>
-            <div class="mx-auto mt-3 mb-8 h-1 w-16 bg-yellow-500"></div>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" data-reveal-group>
-                @foreach($publications as $publication)
-                <article data-reveal class="border border-zinc-800 bg-zinc-950 overflow-hidden transition-transform duration-500 hover:-translate-y-1">
-                    @if($publication->image_url)
-                    <img src="{{ asset($publication->image_url) }}" alt="{{ $publication->judul }}" class="w-full aspect-video object-cover">
-                    @endif
-                    <div class="p-5">
-                        <div class="flex items-center justify-between gap-3 mb-3">
-                            <span class="text-xs font-bold uppercase tracking-wider text-yellow-500">{{ $publication->kategori }}</span>
-                            @if($publication->tanggal)
-                            <time datetime="{{ $publication->tanggal->format('Y-m-d') }}" class="text-xs text-zinc-500">{{ $publication->tanggal->format('d/m/Y') }}</time>
-                            @endif
-                        </div>
-                        <h4 class="text-lg font-bold text-white mb-2">{{ $publication->judul }}</h4>
-                        <p class="text-sm leading-relaxed text-gray-400 whitespace-pre-line line-clamp-4">{{ $publication->deskripsi }}</p>
-                    </div>
-                </article>
-                @endforeach
-            </div>
-        </section>
-        @endif
-        
-        <div id="struktur" class="text-center" data-reveal>
-            <h2 class="text-3xl font-bold text-white uppercase">Struktur Organisasi</h2>
-            <div class="mx-auto mt-4 h-1 w-20 bg-yellow-500"></div>
-        </div>
-
-        <!-- 1. Pembina -->
-        <section data-reveal>
-            <h3 class="text-2xl font-bold text-white uppercase mb-8 border-l-4 border-yellow-500 pl-3">Pembina</h3>
-            <div class="grid grid-cols-1 max-w-xs mx-auto">
-                @forelse($pembinas->take(1) as $p)
-                <div class="bg-zinc-950 border border-zinc-800 rounded-sm overflow-hidden group">
-                    <div class="relative w-full aspect-[4/5] bg-zinc-950 flex items-center justify-center overflow-hidden">
-                        @if($p->image_url)
-                        <img src="{{ filter_var($p->image_url, FILTER_VALIDATE_URL) ? $p->image_url : asset($p->image_url) }}" alt="{{ $p->nama }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
-                        @else
-                        <div class="w-full h-full flex items-center justify-center text-6xl font-bold text-zinc-700">{{ mb_substr($p->nama, 0, 1) }}</div>
-                        @endif
-                        <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-60"></div>
-                    </div>
-                    <div class="p-6 border-t border-zinc-800">
-                        <h4 class="text-2xl font-bold text-white mb-1">{{ $p->nama }}</h4>
-                        <p class="text-yellow-500 text-sm uppercase tracking-widest font-semibold">{{ $p->jabatan }}</p>
-                    </div>
-                </div>
-                @empty
-                <p class="text-gray-500 text-center">Belum ada data pembina.</p>
-                @endforelse
-            </div>
-        </section>
-
-        <!-- 2. Ketua & Wakil -->
-        <section data-reveal>
-            <h3 class="text-2xl font-bold text-white uppercase mb-8 border-l-4 border-yellow-500 pl-3">Ketua & Wakil Himpunan</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto">
-                @forelse($pimpinans as $pim)
-                <div class="bg-zinc-950 border border-zinc-800 rounded-sm overflow-hidden group">
-                    <!-- Area Foto dengan penanganan PNG transparan -->
-                    <div class="relative w-full aspect-[4/5] bg-zinc-950 flex items-center justify-center overflow-hidden">
-                        <img src="{{ $pim->image_url ? (filter_var($pim->image_url, FILTER_VALIDATE_URL) ? $pim->image_url : asset($pim->image_url)) : asset('images/lang.png') }}" alt="{{ $pim->nama }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
-                        <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-60"></div>
-                    </div>
-                    <!-- Informasi Nama & Jabatan -->
-                    <div class="p-6 border-t border-zinc-800">
-                        <h4 class="text-2xl font-bold text-white mb-1">{{ $pim->nama }}</h4>
-                        <p class="text-yellow-500 text-sm uppercase tracking-widest font-semibold">{{ $pim->posisi }}</p>
-                        @if($pim->prodi)
-                        <p class="mt-1 text-sm text-gray-400">{{ $pim->prodi }}</p>
-                        @endif
-                    </div>
-                </div>
-                @empty
-                <p class="text-gray-500 text-center col-span-2">Belum ada data pimpinan.</p>
-                @endforelse
-            </div>
-        </section>
-
-        <!-- 3. Biro & 4. Divisi -->
-        <section data-reveal>
-            <h3 class="text-2xl font-bold text-white uppercase mb-6 border-l-4 border-yellow-500 pl-3">Biro & Divisi</h3>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6" data-reveal-group>
-                @foreach($biros->concat($divisis) as $item)
-                <a data-reveal href="{{ route('unit.detail', $item->slug) }}" class="group border border-zinc-800 bg-zinc-950 p-6 hover:-translate-y-1 hover:border-yellow-500 transition block">
-                    <span class="text-xs bg-yellow-500 text-black px-2 py-1 font-bold uppercase rounded-sm">{{ $item->kategori }}</span>
-                    <h4 class="text-xl font-bold text-white mt-3 group-hover:text-yellow-500 transition">{{ $item->nama }}</h4>
-                    <p class="text-gray-400 text-sm mt-2 leading-relaxed">{{ $item->deskripsi }}</p>
-                    @if($unitLeaders->get($item->id)?->isNotEmpty())
-                    <div class="mt-5 flex flex-wrap gap-4 border-t border-zinc-800 pt-4">
-                        @foreach($unitLeaders->get($item->id) as $leader)
-                        <div class="flex items-center gap-3">
-                            @if($leader->image_url)
-                            <img src="{{ filter_var($leader->image_url, FILTER_VALIDATE_URL) ? $leader->image_url : asset($leader->image_url) }}" alt="{{ $leader->nama }}" class="w-12 h-12 rounded-full object-contain bg-black border border-yellow-500/50 p-1">
-                            @else
-                            <div class="w-12 h-12 rounded-full flex items-center justify-center bg-black border border-zinc-700 text-yellow-500 font-bold">{{ mb_substr($leader->nama, 0, 1) }}</div>
-                            @endif
+            @if($siteContent->visi || $siteContent->misi)
+                <div class="grid gap-4" data-reveal-group>
+                    @if($siteContent->visi)
+                        <div data-reveal class="profile-card bg-hmve text-white">
+                            <span class="profile-icon bg-accent text-forest"><x-hmve-icon name="eye" class="size-7" /></span>
                             <div>
-                                <p class="text-sm font-semibold text-white">{{ $leader->nama }}</p>
-                                <p class="text-xs text-yellow-500">{{ $leader->jabatan }}</p>
-                                @if($leader->prodi)
-                                <p class="text-xs text-gray-400">{{ $leader->prodi }}</p>
-                                @endif
+                                <h3 class="text-xl font-bold tracking-tight sm:text-2xl">Visi</h3>
+                                <p class="mt-2 leading-relaxed whitespace-pre-line">{{ $siteContent->visi }}</p>
                             </div>
                         </div>
-                        @endforeach
-                    </div>
                     @endif
-                    <span class="text-xs text-zinc-500 group-hover:text-yellow-500 transition uppercase tracking-widest mt-4 block">
-                        Lihat Anggota &rarr;
-                    </span>
-                </a>
-                @endforeach
-            </div>
+                    @if($siteContent->misi)
+                        <div data-reveal class="profile-card bg-mint">
+                            <span class="profile-icon bg-page text-brand-ink"><x-hmve-icon name="target" class="size-7" /></span>
+                            <div>
+                                <h3 class="text-xl font-bold tracking-tight sm:text-2xl">Misi</h3>
+                                <ol class="mt-3 grid list-decimal gap-3 pl-4 text-sm leading-relaxed text-muted marker:font-bold marker:text-brand-ink sm:text-[0.9375rem]">
+                                    @foreach(preg_split('/\R+/', trim($siteContent->misi)) as $misiItem)
+                                        <li class="pl-1">{{ preg_replace('/^\d+[.)]\s*/', '', $misiItem) }}</li>
+                                    @endforeach
+                                </ol>
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            @endif
         </section>
+    @endif
 
-    </div>
-
-    <!-- Footer -->
-    <footer class="mt-12 border-t border-yellow-500/30 bg-black">
-        <div class="container mx-auto grid grid-cols-1 gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group>
-            <div data-reveal>
-                <a href="{{ route('home') }}" aria-label="HMVE Beranda" class="mb-6 inline-flex items-center gap-3">
-                    <img src="{{ asset('images/hmve.jpg') }}" alt="Logo HMVE" class="h-11 w-11 object-contain">
-                    <span class="text-xl font-bold tracking-widest text-white">HMVE</span>
-                </a>
-                <h2 class="mb-3 text-sm font-bold uppercase tracking-widest text-yellow-500">Tentang HMVE</h2>
-                <p class="max-w-xs text-sm leading-relaxed text-gray-400">{{ \Illuminate\Support\Str::limit($siteContent?->sejarah ?: 'Himpunan Mahasiswa Vokasi Elektro-Elektronika Universitas Negeri Yogyakarta.', 180) }}</p>
-            </div>
-
-            <div data-reveal>
-                <h2 class="mb-5 text-sm font-bold uppercase tracking-widest text-yellow-500">Informasi</h2>
-                <ul class="space-y-3 text-sm text-gray-300">
-                    <li><a href="{{ route('home') }}" class="transition hover:text-yellow-500">Beranda</a></li>
-                    @if($siteContent && ($siteContent->sejarah || $siteContent->visi || $siteContent->misi))
-                    <li><a href="{{ route('home') }}#tentang" class="transition hover:text-yellow-500">Profil HMVE</a></li>
-                    @endif
-                    @if($publications->isNotEmpty())
-                    <li><a href="{{ route('home') }}#publikasi" class="transition hover:text-yellow-500">Kabar & Kegiatan</a></li>
-                    @endif
-                    <li><a href="{{ route('home') }}#struktur" class="transition hover:text-yellow-500">Struktur Organisasi</a></li>
-                </ul>
-            </div>
-
-            <div data-reveal>
-                <h2 class="mb-5 text-sm font-bold uppercase tracking-widest text-yellow-500">Tautan HMVE</h2>
-                <ul class="space-y-3 text-sm text-gray-300">
-                    <li><a href="{{ route('home') }}#struktur" class="transition hover:text-yellow-500">Pembina & Pimpinan</a></li>
-                    <li><a href="{{ route('home') }}#struktur" class="transition hover:text-yellow-500">Biro & Divisi</a></li>
-                    @if($siteContent?->show_join_menu)
-                    <li><a href="{{ route('join') }}" class="transition hover:text-yellow-500">Bergabung dengan HMVE</a></li>
-                    @endif
-                </ul>
-            </div>
-
-            <div id="kontak" class="scroll-mt-24" data-reveal>
-                <h2 class="mb-5 text-sm font-bold uppercase tracking-widest text-yellow-500">Hubungi Kami</h2>
-                <ul class="space-y-3 text-sm leading-relaxed text-gray-300">
-                    @if($siteContent?->contact_email)
-                    <li><a href="mailto:{{ $siteContent->contact_email }}" class="break-words transition hover:text-yellow-500">{{ $siteContent->contact_email }}</a></li>
-                    @endif
-                    @if($siteContent?->contact_phone)
-                    <li><a href="tel:{{ $siteContent->contact_phone }}" class="transition hover:text-yellow-500">{{ $siteContent->contact_phone }}</a></li>
-                    @endif
-                    @if($siteContent?->contact_address)
-                    <li class="whitespace-pre-line text-gray-400">{{ $siteContent->contact_address }}</li>
-                    @endif
-                    @if(!$siteContent?->contact_email && !$siteContent?->contact_phone && !$siteContent?->contact_address)
-                    <li class="text-gray-500">Kontak belum tersedia.</li>
-                    @endif
-                </ul>
-            </div>
-        </div>
-
-        <div class="border-t border-zinc-800">
-            <div class="container mx-auto px-6 py-5">
-                @if($siteContent?->instagram_url || $siteContent?->youtube_url || $siteContent?->tiktok_url)
-                <div class="mb-5 flex justify-center gap-3" data-reveal>
-                    @foreach(['Instagram' => $siteContent?->instagram_url, 'YouTube' => $siteContent?->youtube_url, 'TikTok' => $siteContent?->tiktok_url] as $platform => $url)
-                    @if($url)
-                    <a href="{{ $url }}" target="_blank" rel="noopener noreferrer" aria-label="HMVE di {{ $platform }}" class="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-500 text-xs font-bold text-black transition hover:-translate-y-1 hover:bg-yellow-400">{{ ['Instagram' => 'IG', 'YouTube' => 'YT', 'TikTok' => 'TT'][$platform] }}</a>
-                    @endif
+    @if($publications->isNotEmpty())
+        <section id="publikasi" class="site-frame site-spacing rounded-[1.75rem] bg-mint py-10 lg:py-16">
+            <div class="site-content">
+                <div data-reveal>
+                    <p class="section-label">Publikasi</p>
+                    <h2 class="section-title">Kabar, Kegiatan & Karya</h2>
+                </div>
+                <div class="mt-8 grid gap-5 md:grid-flow-col md:auto-cols-fr" data-reveal-group>
+                    @foreach($publications as $publication)
+                        <article data-reveal class="publication group relative isolate flex min-h-85 flex-col justify-between gap-20 overflow-hidden rounded-3xl bg-forest p-6 text-white lg:min-h-100 lg:p-8">
+                            @if($publication->image_url)
+                                <img src="{{ asset($publication->image_url) }}" alt="{{ $publication->judul }}" loading="lazy"
+                                     class="absolute inset-0 -z-20 size-full object-cover transition-transform duration-700 group-hover:scale-105">
+                            @else
+                                <div class="circuit-pattern absolute inset-0 -z-20" aria-hidden="true"></div>
+                            @endif
+                            <span class="w-fit rounded-full bg-accent px-4 py-2 text-xs font-bold text-forest">{{ $publication->kategori }}</span>
+                            <div>
+                                @if($publication->tanggal)
+                                    <time datetime="{{ $publication->tanggal->format('Y-m-d') }}" class="mb-2 flex items-center gap-2 text-sm">
+                                        <x-hmve-icon name="calendar" class="size-4" />
+                                        {{ $publication->tanggal->locale('id')->translatedFormat('d F Y') }}
+                                    </time>
+                                @endif
+                                <h3 class="text-2xl font-bold tracking-tight md:text-3xl">{{ $publication->judul }}</h3>
+                                <p class="mt-2 line-clamp-4 leading-relaxed whitespace-pre-line">{{ $publication->deskripsi }}</p>
+                            </div>
+                        </article>
                     @endforeach
                 </div>
-                @endif
-                <div class="flex flex-col items-center justify-between gap-4 sm:flex-row">
-                    <p class="text-center text-xs text-gray-500 sm:text-left">© {{ date('Y') }} Himpunan Mahasiswa Vokasi Elektro-Elektronika.</p>
-                    <a href="#top" aria-label="Kembali ke atas" class="flex h-9 w-9 items-center justify-center bg-yellow-500 text-lg font-bold text-black transition hover:bg-yellow-400">↑</a>
+            </div>
+        </section>
+    @endif
+
+    <section id="struktur" class="site-content site-spacing">
+        <div data-reveal>
+            <p class="section-label">Kepengurusan</p>
+            <h2 class="section-title">Struktur Organisasi</h2>
+        </div>
+        <div class="mt-6 grid gap-6 sm:mt-8 sm:grid-cols-3 sm:gap-8">
+            <div>
+                <h3 class="mb-5 text-xl font-bold tracking-tight text-brand-ink">Pembina</h3>
+                @forelse($pembinas->take(1) as $pembina)
+                    <x-hmve-person :person="$pembina" data-reveal />
+                @empty
+                    <p class="text-muted">Belum ada data pembina.</p>
+                @endforelse
+            </div>
+            <div class="sm:col-span-2">
+                <h3 class="mb-5 text-xl font-bold tracking-tight text-brand-ink">Ketua & Wakil Himpunan</h3>
+                <div class="grid gap-4 sm:grid-cols-2 sm:gap-8" data-reveal-group>
+                    @forelse($pimpinans as $pimpinan)
+                        <x-hmve-person :person="$pimpinan" data-reveal />
+                    @empty
+                        <p class="text-muted">Belum ada data pimpinan.</p>
+                    @endforelse
                 </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="unit" class="site-content site-spacing" data-unit-gallery aria-label="Biro dan Divisi">
+        <div class="mb-7 flex items-end justify-between gap-4" data-reveal>
+            <div>
+                <p class="section-label">Unit HMVE</p>
+                <h2 class="section-title">Biro & Divisi</h2>
+            </div>
+            <div class="flex shrink-0 gap-2" data-unit-controls hidden>
+                <button type="button" class="gallery-button" aria-controls="unit-list" aria-label="Unit sebelumnya">
+                    <x-hmve-icon name="left" />
+                </button>
+                <button type="button" class="gallery-button" aria-controls="unit-list" aria-label="Unit berikutnya">
+                    <x-hmve-icon name="right" />
+                </button>
+            </div>
+        </div>
+        @if($units->isNotEmpty())
+            <div id="unit-list" class="unit-list">
+                @foreach($units as $unit)
+                    <a href="{{ route('unit.detail', $unit->slug) }}" class="group flex min-w-0 snap-start flex-col rounded-3xl border border-line p-6 transition hover:border-brand-ink hover:bg-mint sm:p-7">
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="rounded-full bg-mint px-4 py-1.5 text-sm font-semibold text-brand-ink group-hover:bg-page">{{ $unit->kategori }}</span>
+                            <span class="grid size-10 place-items-center rounded-full bg-hmve text-white transition group-hover:bg-accent group-hover:text-forest">
+                                <x-hmve-icon name="up-right" />
+                            </span>
+                        </div>
+                        <h3 class="mt-5 text-2xl font-bold tracking-tight">{{ $unit->nama }}</h3>
+                        <p class="mt-3 mb-5 line-clamp-4 text-sm leading-relaxed text-muted">{{ $unit->deskripsi }}</p>
+                        @if($unitLeaders->get($unit->id)?->isNotEmpty())
+                            <div class="mb-5 grid gap-4 border-t border-line pt-5">
+                                @foreach($unitLeaders->get($unit->id) as $leader)
+                                    <x-hmve-person :person="$leader" compact />
+                                @endforeach
+                            </div>
+                        @endif
+                        <span class="mt-auto flex items-center gap-2 text-sm font-bold text-brand-ink">Lihat Anggota <x-hmve-icon name="right" class="size-4" /></span>
+                    </a>
+                @endforeach
+            </div>
+        @else
+            <p class="text-muted">Belum ada Biro atau Divisi.</p>
+        @endif
+    </section>
+@endsection
+
+@section('footer')
+    <footer id="kontak" class="site-frame site-spacing mb-5 rounded-[1.75rem] bg-forest text-white">
+        <div class="site-content">
+            <div class="grid grid-cols-2 gap-x-4 gap-y-7 py-8 text-sm leading-relaxed sm:gap-9 sm:py-12 lg:grid-cols-[1.4fr_1fr_1fr_1.25fr] lg:py-16">
+                <div class="max-sm:col-span-full">
+                    <x-hmve-brand />
+                    <p class="mt-4 max-w-72 text-white/85">{{ \Illuminate\Support\Str::limit($siteContent?->sejarah ?: 'Himpunan Mahasiswa Vokasi Elektro-Elektronika Universitas Negeri Yogyakarta.', 180) }}</p>
+                    <div class="mt-5 flex flex-wrap gap-2 empty:hidden"><x-hmve-socials :content="$siteContent" /></div>
+                </div>
+                <div>
+                    <h2 class="mb-4 text-lg font-bold text-accent">Informasi</h2>
+                    <ul class="grid gap-3">
+                        <li><a href="#top">Beranda</a></li>
+                        @if($hasProfile)
+                            <li><a href="#tentang">Profil HMVE</a></li>
+                        @endif
+                        @if($publications->isNotEmpty())
+                            <li><a href="#publikasi">Kabar & Kegiatan</a></li>
+                        @endif
+                        <li><a href="#struktur">Struktur Organisasi</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h2 class="mb-4 text-lg font-bold text-accent">Tautan HMVE</h2>
+                    <ul class="grid gap-3">
+                        <li><a href="#struktur">Pembina & Pimpinan</a></li>
+                        <li><a href="#unit">Biro & Divisi</a></li>
+                        @if($showJoin)
+                            <li><a href="{{ route('join') }}">Bergabung dengan HMVE</a></li>
+                        @endif
+                    </ul>
+                </div>
+                <div class="max-sm:col-span-full">
+                    <h2 class="mb-4 text-lg font-bold text-accent">Hubungi Kami</h2>
+                    <ul class="grid gap-3">
+                        @if($siteContent?->contact_email)
+                            <li><a href="mailto:{{ $siteContent->contact_email }}">{{ $siteContent->contact_email }}</a></li>
+                        @endif
+                        @if($siteContent?->contact_phone)
+                            <li><a href="tel:{{ $siteContent->contact_phone }}">{{ $siteContent->contact_phone }}</a></li>
+                        @endif
+                        @if($siteContent?->contact_address)
+                            <li class="whitespace-pre-line">{{ $siteContent->contact_address }}</li>
+                        @endif
+                        @if(!$siteContent?->contact_email && !$siteContent?->contact_phone && !$siteContent?->contact_address)
+                            <li>Kontak belum tersedia.</li>
+                        @endif
+                    </ul>
+                </div>
+            </div>
+            <div class="flex items-center justify-between gap-5 border-t border-white/20 py-6 text-xs sm:text-sm">
+                <p>© {{ date('Y') }} Himpunan Mahasiswa Vokasi Elektro-Elektronika.</p>
+                <a href="#top" aria-label="Kembali ke atas" class="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-forest hover:bg-white">
+                    <x-hmve-icon name="down" class="rotate-180" />
+                </a>
             </div>
         </div>
     </footer>
-
-    @include('components.toast-notifications')
-</body>
-</html>
+@endsection

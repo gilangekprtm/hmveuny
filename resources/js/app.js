@@ -4,6 +4,96 @@ import { upload } from '@vercel/blob/client';
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const revealElements = document.querySelectorAll('[data-reveal]');
 
+const menus = document.querySelectorAll('[data-nav-menu]');
+
+menus.forEach((menu) => {
+	menu.addEventListener('keydown', (event) => {
+		if (event.key === 'Escape' && menu.open) {
+			menu.open = false;
+			menu.querySelector('summary').focus();
+		}
+	});
+	menu.addEventListener('focusout', (event) => {
+		if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
+	});
+	document.addEventListener('click', (event) => {
+		if (!menu.contains(event.target) || event.target.closest('a')) menu.open = false;
+	});
+});
+
+document.querySelectorAll('[data-unit-search]').forEach((search) => {
+	const input = search.querySelector('input');
+	const results = document.getElementById(input.getAttribute('aria-controls'));
+	const links = [...results.querySelectorAll('a')];
+	const dropdown = results.hidden;
+
+	if (dropdown) {
+		search.classList.add('lg:block');
+	} else {
+		input.hidden = false;
+	}
+
+	function filterUnits() {
+		const query = input.value.trim().toLowerCase();
+		links.forEach((link) => {
+			link.hidden = !link.textContent.toLowerCase().includes(query);
+		});
+		results.querySelector('[role="status"]').hidden = links.some((link) => !link.hidden);
+		results.hidden = false;
+	}
+
+	input.addEventListener('input', filterUnits);
+	input.addEventListener('focus', filterUnits);
+	input.addEventListener('click', filterUnits);
+	input.addEventListener('keydown', (event) => {
+		if (event.key === 'Enter' || event.key === 'ArrowDown') {
+			event.preventDefault();
+			filterUnits();
+			const match = links.find((link) => !link.hidden);
+			if (event.key === 'Enter') match?.click();
+			else match?.focus();
+		}
+	});
+
+	if (dropdown) {
+		search.addEventListener('focusout', (event) => {
+			if (!search.contains(event.relatedTarget)) results.hidden = true;
+		});
+		search.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape') {
+				input.focus();
+				results.hidden = true;
+			}
+		});
+	}
+});
+
+document.querySelectorAll('[data-unit-gallery]').forEach((gallery) => {
+	const list = gallery.querySelector('.unit-list');
+	if (!list) return;
+
+	const controls = gallery.querySelector('[data-unit-controls]');
+	const [previous, next] = controls.querySelectorAll('button');
+
+	function updateControls() {
+		const end = list.scrollWidth - list.clientWidth;
+		controls.hidden = end < 2;
+		previous.disabled = list.scrollLeft < 2;
+		next.disabled = list.scrollLeft >= end - 2;
+	}
+
+	function move(direction) {
+		const step = list.firstElementChild.offsetWidth + parseFloat(getComputedStyle(list).columnGap);
+		list.scrollBy({ left: direction * step, behavior: prefersReducedMotion ? 'instant' : 'smooth' });
+	}
+
+	previous.addEventListener('click', () => move(-1));
+	next.addEventListener('click', () => move(1));
+	list.addEventListener('scroll', updateControls, { passive: true });
+	window.addEventListener('resize', updateControls);
+	updateControls();
+});
+
 if (revealElements.length && 'IntersectionObserver' in window && !prefersReducedMotion) {
 	document.documentElement.classList.add('has-scroll-reveal');
 
