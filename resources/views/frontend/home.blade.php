@@ -110,14 +110,20 @@
                 </div>
                 <div class="mt-8 grid gap-5 md:grid-flow-col md:auto-cols-fr" data-reveal-group>
                     @foreach($publications as $publication)
-                        <article data-reveal class="publication group relative isolate flex min-h-85 flex-col justify-between gap-20 overflow-hidden rounded-3xl bg-forest p-6 text-white lg:min-h-100 lg:p-8">
+                        <a data-reveal href="{{ route('publication.detail', $publication->id) }}" aria-label="Baca {{ $publication->judul }}"
+                           class="publication group relative isolate flex min-h-85 flex-col justify-between gap-20 overflow-hidden rounded-3xl bg-forest p-6 text-white lg:min-h-100 lg:p-8">
                             @if($publication->image_url)
                                 <img src="{{ asset($publication->image_url) }}" alt="{{ $publication->judul }}" loading="lazy"
                                      class="absolute inset-0 -z-20 size-full object-cover transition-transform duration-700 group-hover:scale-105">
                             @else
                                 <div class="circuit-pattern absolute inset-0 -z-20" aria-hidden="true"></div>
                             @endif
-                            <span class="w-fit rounded-full bg-accent px-4 py-2 text-xs font-bold text-forest">{{ $publication->kategori }}</span>
+                            <div class="flex items-center justify-between gap-3">
+                                <span class="rounded-full bg-accent px-4 py-2 text-xs font-bold text-forest">{{ $publication->kategori }}</span>
+                                <span class="grid size-10 shrink-0 place-items-center rounded-full bg-forest/65 transition-colors group-hover:bg-accent group-hover:text-forest">
+                                    <x-hmve-icon name="up-right" />
+                                </span>
+                            </div>
                             <div>
                                 @if($publication->tanggal)
                                     <time datetime="{{ $publication->tanggal->format('Y-m-d') }}" class="mb-2 flex items-center gap-2 text-sm">
@@ -128,7 +134,7 @@
                                 <h3 class="text-2xl font-bold tracking-tight md:text-3xl">{{ $publication->judul }}</h3>
                                 <p class="mt-2 line-clamp-4 leading-relaxed whitespace-pre-line">{{ $publication->deskripsi }}</p>
                             </div>
-                        </article>
+                        </a>
                     @endforeach
                 </div>
             </div>

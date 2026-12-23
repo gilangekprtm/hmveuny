@@ -12,6 +12,9 @@
         @case('up-right')
             <path d="M5 19 19 5M6 5h13v13"/>
             @break
+        @case('expand')
+            <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+            @break
         @case('left')
             <path d="M20 12H4m7-7-7 7 7 7"/>
             @break

@@ -6,15 +6,20 @@ use App\Support\JsonStore;
 use App\Support\VercelBlobStore;
 use DomainException;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class HmveController extends Controller
 {
+    private const MAX_DOCUMENTATION_PHOTOS = 10;
+
     public function __construct(
         private JsonStore $data,
         private VercelBlobStore $blobStore,
@@ -62,6 +67,14 @@ class HmveController extends Controller
         return view('frontend.unit-detail', array_merge(['unit' => $unit], $roles));
     }
 
+    public function detailPublication(int $publication): View
+    {
+        $publication = $this->publications()->firstWhere('id', $publication);
+        abort_if($publication === null, 404);
+
+        return view('frontend.publication-detail', compact('publication'));
+    }
+
     private function uploadFoto(Request $request, string $folder): ?string
     {
         if (config('uploads.driver') === 'vercel') {
@@ -95,7 +108,11 @@ class HmveController extends Controller
             return null;
         }
 
-        $file = $request->file('foto');
+        return $this->storeLocalPhoto($request->file('foto'), $folder);
+    }
+
+    private function storeLocalPhoto(UploadedFile $file, string $folder): string
+    {
         $filename = time().'_'.uniqid().'.'.$file->extension();
         $destinationPath = public_path('uploads/'.$folder);
 
@@ -161,6 +178,7 @@ class HmveController extends Controller
             ? $this->data->find('anggotas', $request->query('edit_anggota'))
             : null;
         $publications = $this->publications();
+        $maxDocumentationPhotos = self::MAX_DOCUMENTATION_PHOTOS;
         $editingPublication = $request->query('edit')
             ? $this->data->find('publications', $request->query('edit'))
             : null;
@@ -194,6 +212,7 @@ class HmveController extends Controller
             'siteContent',
             'publications',
             'editingPublication',
+            'maxDocumentationPhotos',
             'editingUnit',
             'editingPimpinan',
             'editingAnggota',
@@ -244,38 +263,34 @@ class HmveController extends Controller
         }
 
         if ($newHeroImage !== null || $removeHeroImage) {
-            $this->deleteHeroPhoto($previousHeroImage);
+            $this->deleteUploadedPhoto($previousHeroImage, 'hero');
         }
 
         return redirect()->route('admin.dashboard', ['tab' => 'konten'])->with('success', 'Konten website berhasil diperbarui.');
     }
 
-    private function deleteHeroPhoto(?string $path): void
+    private function deleteUploadedPhoto(?string $path, string $folder): void
     {
-        if ($path && $this->blobStore->ownsUrl($path, 'hero')) {
+        if ($path && $this->blobStore->ownsUrl($path, $folder)) {
             $this->blobStore->delete($path);
 
             return;
         }
 
-        if (! $path || ! preg_match('~\Auploads/hero/[A-Za-z0-9._-]+\z~D', $path)) {
+        if (! $path || ! preg_match('~\Auploads/'.preg_quote($folder, '~').'/[A-Za-z0-9._-]+\z~D', $path)) {
             return;
         }
 
         $absolutePath = public_path($path);
 
         if (is_file($absolutePath) && ! unlink($absolutePath)) {
-            throw new \RuntimeException("Unable to delete hero image [{$absolutePath}].");
+            throw new \RuntimeException("Unable to delete image [{$absolutePath}].");
         }
     }
 
     public function storePublication(Request $request)
     {
-        $validated = $this->validatePublication($request);
-        unset($validated['foto']);
-        $validated['image_url'] = $this->uploadFoto($request, 'publikasi');
-
-        $this->data->create('publications', $validated);
+        $this->savePublication($request);
 
         return redirect()->route('admin.dashboard', ['tab' => 'publikasi'])->with('success', 'Publikasi berhasil ditambahkan.');
     }
@@ -285,30 +300,108 @@ class HmveController extends Controller
         $existing = $this->data->find('publications', $publication);
         abort_if($existing === null, 404);
 
-        $validated = $this->validatePublication($request);
-        unset($validated['foto']);
-        $validated['image_url'] = $this->uploadFoto($request, 'publikasi') ?? $existing->image_url;
-        $this->data->update('publications', $publication, $validated);
+        $this->savePublication($request, $existing);
 
         return redirect()->route('admin.dashboard', ['tab' => 'publikasi'])->with('success', 'Publikasi berhasil diperbarui.');
     }
 
     public function destroyPublication(int $publication)
     {
+        $existing = $this->data->find('publications', $publication);
         abort_unless($this->data->delete('publications', $publication), 404);
+        $this->removeDocumentation($existing->dokumentasi ?? []);
 
         return redirect()->route('admin.dashboard', ['tab' => 'publikasi'])->with('success', 'Publikasi berhasil dihapus.');
     }
 
-    private function validatePublication(Request $request): array
+    /** @param  list<string>  $current */
+    private function validatePublication(Request $request, array $current): array
     {
+        $vercel = config('uploads.driver') === 'vercel';
+        $limit = self::MAX_DOCUMENTATION_PHOTOS;
+
         return $request->validate([
             'kategori' => 'required|in:Berita,Kegiatan,Program Kerja,Karya & Prestasi',
             'judul' => 'required|string|max:255',
             'deskripsi' => 'required|string|max:20000',
+            'detail' => 'nullable|string|max:50000',
             'tanggal' => 'nullable|date',
             'foto' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:5120',
+            'dokumentasi' => [Rule::prohibitedIf($vercel), 'array', 'list', "max:$limit"],
+            'dokumentasi.*' => 'required|image|mimes:png,jpg,jpeg,webp|max:5120',
+            'dokumentasi_url' => [Rule::prohibitedIf(! $vercel), 'array', 'list', "max:$limit"],
+            'dokumentasi_url.*' => [
+                'required', 'string', 'distinct', 'max:2048', 'url:https',
+                'regex:~\Ahttps://[a-z0-9-]+\.public\.blob\.vercel-storage\.com/uploads/dokumentasi/[A-Za-z0-9._-]+\z~i',
+            ],
+            'hapus_dokumentasi' => ['array', 'list', "max:$limit"],
+            'hapus_dokumentasi.*' => ['required', 'string', 'distinct', Rule::in($current)],
+        ], [
+            'dokumentasi.max' => "Maksimal $limit foto dokumentasi per publikasi.",
+            'dokumentasi_url.max' => "Maksimal $limit foto dokumentasi per publikasi.",
+            'dokumentasi.*.image' => 'Setiap dokumentasi harus berupa gambar.',
+            'dokumentasi.*.mimes' => 'Gunakan gambar JPG, PNG, atau WebP.',
+            'dokumentasi.*.max' => 'Ukuran setiap foto dokumentasi maksimal 5 MB.',
+            'dokumentasi_url.*.regex' => 'URL dokumentasi tidak berasal dari penyimpanan HMVE.',
+            'hapus_dokumentasi.*.in' => 'Foto yang dipilih tidak ada di publikasi ini.',
         ]);
+    }
+
+    private function savePublication(Request $request, ?object $existing = null): void
+    {
+        $current = $existing->dokumentasi ?? [];
+        $validated = $this->validatePublication($request, $current);
+        $limit = self::MAX_DOCUMENTATION_PHOTOS;
+        $removed = $validated['hapus_dokumentasi'] ?? [];
+        $retained = array_diff($current, $removed);
+        $files = $validated['dokumentasi'] ?? [];
+        $urls = $validated['dokumentasi_url'] ?? [];
+        if (count($retained) + count($files) + count($urls) > $limit) {
+            throw ValidationException::withMessages(['dokumentasi' => "Maksimal $limit foto dokumentasi per publikasi."]);
+        }
+
+        unset($validated['foto'], $validated['dokumentasi'], $validated['dokumentasi_url'], $validated['hapus_dokumentasi']);
+        $cover = $this->uploadFoto($request, 'publikasi');
+        $validated['image_url'] = $cover ?? $existing?->image_url;
+        $stored = [];
+
+        try {
+            foreach ($files as $file) {
+                $stored[] = $this->storeLocalPhoto($file, 'dokumentasi');
+            }
+            if ($current || $stored || $urls) {
+                $validated['dokumentasi'] = array_values(array_unique([...$retained, ...$stored, ...$urls]));
+            }
+
+            if ($existing) {
+                $this->data->update('publications', $existing->id, $validated);
+            } else {
+                $this->data->create('publications', $validated);
+            }
+        } catch (\Throwable $error) {
+            foreach ($stored as $photo) {
+                $this->deleteUploadedPhoto($photo, 'dokumentasi');
+            }
+            if ($cover && config('uploads.driver') !== 'vercel') {
+                $this->deleteUploadedPhoto($cover, 'publikasi');
+            }
+            throw $error;
+        }
+
+        $this->removeDocumentation($removed);
+    }
+
+    /** @param  list<string>  $photos */
+    private function removeDocumentation(array $photos): void
+    {
+        if (! $photos) {
+            return;
+        }
+
+        $inUse = $this->data->all('publications')->pluck('dokumentasi')->flatten()->all();
+        foreach (array_diff($photos, $inUse) as $photo) {
+            rescue(fn () => $this->deleteUploadedPhoto($photo, 'dokumentasi'));
+        }
     }
 
     public function storeUnit(Request $request)

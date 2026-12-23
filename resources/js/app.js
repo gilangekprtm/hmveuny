@@ -132,6 +132,80 @@ document.querySelectorAll('[data-toast-messages] [data-toast-type]').forEach((me
 	}).showToast();
 });
 
+document.querySelectorAll('[data-photo-gallery]').forEach((gallery) => {
+	const dialog = gallery.querySelector('dialog');
+	if (!dialog?.showModal) return;
+
+	const photos = [...gallery.querySelectorAll('[data-gallery-photo]')];
+	const image = dialog.querySelector('img');
+	const position = dialog.querySelector('[data-position]');
+	let current = 0;
+
+	function show(index) {
+		current = (index + photos.length) % photos.length;
+		image.src = photos[current].href;
+		image.alt = photos[current].querySelector('img').alt;
+		position.textContent = `${current + 1} / ${photos.length}`;
+	}
+
+	photos.forEach((link, index) => {
+		link.addEventListener('click', (event) => {
+			if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+			event.preventDefault();
+			show(index);
+			dialog.showModal();
+		});
+	});
+	dialog.querySelector('[data-previous]')?.addEventListener('click', () => show(current - 1));
+	dialog.querySelector('[data-next]')?.addEventListener('click', () => show(current + 1));
+	dialog.addEventListener('keydown', (event) => {
+		if (event.key === 'ArrowLeft') show(current - 1);
+		if (event.key === 'ArrowRight') show(current + 1);
+	});
+});
+
+document.querySelectorAll('[data-documentation]').forEach((group) => {
+	const input = group.querySelector('input[type="file"]');
+	const previews = group.querySelector('[data-previews]');
+	const template = group.querySelector('template');
+	const limit = Number(input.dataset.limit);
+	let files = [];
+
+	function checkCount() {
+		const kept = group.querySelectorAll('input[type="checkbox"]:not(:checked)').length;
+		input.setCustomValidity(kept + files.length > limit ? `Maksimal ${limit} foto dokumentasi per publikasi.` : '');
+	}
+
+	function render() {
+		const transfer = new DataTransfer();
+		previews.querySelectorAll('img').forEach((image) => URL.revokeObjectURL(image.src));
+		previews.replaceChildren();
+		files.forEach((file, index) => {
+			transfer.items.add(file);
+			const item = template.content.cloneNode(true);
+			const image = item.querySelector('img');
+			image.src = URL.createObjectURL(file);
+			image.alt = file.name;
+			const cancel = item.querySelector('button');
+			cancel.setAttribute('aria-label', `Batalkan unggahan ${file.name}`);
+			cancel.addEventListener('click', () => {
+				files.splice(index, 1);
+				render();
+			});
+			previews.append(item);
+		});
+		input.files = transfer.files;
+		checkCount();
+	}
+
+	input.addEventListener('change', () => {
+		files.push(...input.files);
+		render();
+		input.reportValidity();
+	});
+	group.addEventListener('change', checkCount);
+});
+
 const maxImageDimension = 1920;
 const imageQuality = 0.82;
 
@@ -193,14 +267,15 @@ document.querySelectorAll('form[data-blob-upload]').forEach((form) => {
 		}
 
 		const uploads = [...form.querySelectorAll('input[type="file"][data-blob-folder]')]
-			.map((input) => ({ input, file: input.files?.[0] }))
-			.filter(({ file }) => file);
+			.filter((input) => input.files.length);
 
 		if (!uploads.length) {
 			return;
 		}
 
 		event.preventDefault();
+		if (form.inert) return;
+		form.inert = true;
 
 		const submitButtons = [...form.querySelectorAll('button[type="submit"]')];
 		submitButtons.forEach((button) => {
@@ -210,42 +285,50 @@ document.querySelectorAll('form[data-blob-upload]').forEach((form) => {
 		});
 
 		try {
-			for (const { input, file } of uploads) {
-				const compressedFile = await compressImage(file);
+			const prepared = new Map();
+			for (const input of uploads) {
+				const transfer = new DataTransfer();
 				const maxSize = input.dataset.blobFolder === 'hero' ? 10 : 5;
-
-				if (compressedFile.size > maxSize * 1024 * 1024) {
-					throw new Error(`Ukuran foto setelah dikompresi masih melebihi ${maxSize} MB.`);
-				}
-
-				if (form.dataset.blobUpload !== 'true') {
-					const transfer = new DataTransfer();
+				for (const file of input.files) {
+					const compressedFile = await compressImage(file);
+					if (compressedFile.size > maxSize * 1024 * 1024) {
+						throw new Error(`Ukuran foto setelah dikompresi masih melebihi ${maxSize} MB.`);
+					}
 					transfer.items.add(compressedFile);
-					input.files = transfer.files;
-					continue;
 				}
+				prepared.set(input, transfer.files);
+			}
 
-				const folder = input.dataset.blobFolder;
-				const safeName = compressedFile.name.replace(/[^A-Za-z0-9._-]/g, '-');
-				const blob = await upload(`uploads/${folder}/${Date.now()}-${safeName}`, compressedFile, {
-					access: 'public',
-					handleUploadUrl: '/api/blob-upload',
-				});
-				const url = document.createElement('input');
-
-				url.type = 'hidden';
-				url.name = 'foto_url';
-				url.value = blob.url;
-				form.append(url);
-				input.disabled = true;
+			if (form.dataset.blobUpload === 'true') {
+				const urls = document.createDocumentFragment();
 				submitButtons.forEach((button) => {
 					button.textContent = 'Mengunggah foto...';
 				});
+				for (const [input, files] of prepared) {
+					for (const file of files) {
+						const safeName = file.name.replace(/[^A-Za-z0-9._-]/g, '-');
+						const blob = await upload(`uploads/${input.dataset.blobFolder}/${Date.now()}-${safeName}`, file, {
+							access: 'public',
+							handleUploadUrl: '/api/blob-upload',
+						});
+						const url = document.createElement('input');
+						url.type = 'hidden';
+						url.name = input.dataset.urlField || 'foto_url';
+						url.value = blob.url;
+						urls.append(url);
+					}
+				}
+				form.append(urls);
+				uploads.forEach((input) => { input.disabled = true; });
+			} else {
+				for (const [input, files] of prepared) input.files = files;
 			}
 
 			form.dataset.uploadReady = 'true';
+			form.inert = false;
 			form.requestSubmit();
 		} catch (error) {
+			form.inert = false;
 			Toastify({
 				text: error instanceof Error ? error.message : 'Gagal mengunggah gambar. Silakan coba lagi.',
 				className: 'hmve-toast hmve-toast--error',

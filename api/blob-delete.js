@@ -26,7 +26,7 @@ export default async function handler(request, response) {
 
 	const url = request.body?.url;
 
-	if (typeof url !== 'string' || !/^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/uploads\/hero\/[A-Za-z0-9._-]+$/i.test(url)) {
+	if (typeof url !== 'string' || !/^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/uploads\/(?:hero|dokumentasi)\/[A-Za-z0-9._-]+$/i.test(url)) {
 		return response.status(422).json({ error: 'Invalid Blob URL.' });
 	}
 

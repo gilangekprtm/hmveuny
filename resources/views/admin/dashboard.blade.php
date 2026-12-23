@@ -587,16 +587,51 @@
                             <input id="tanggal" type="date" name="tanggal" value="{{ old('tanggal', $editingPublication?->tanggal?->format('Y-m-d')) }}" class="w-full bg-black border border-zinc-700 rounded px-4 py-2 text-white focus:border-yellow-500 outline-none">
                         </div>
                         <div class="mb-4">
-                            <label for="deskripsi" class="block text-sm font-medium text-gray-400 mb-2">Deskripsi</label>
-                            <textarea id="deskripsi" name="deskripsi" required rows="6" class="w-full bg-black border border-zinc-700 rounded px-4 py-2 text-white focus:border-yellow-500 outline-none">{{ old('deskripsi', $editingPublication?->deskripsi) }}</textarea>
+                            <label for="deskripsi" class="block text-sm font-medium text-gray-400 mb-2">Deskripsi singkat di beranda</label>
+                            <textarea id="deskripsi" name="deskripsi" required maxlength="20000" rows="3" class="w-full bg-black border border-zinc-700 rounded px-4 py-2 text-white focus:border-yellow-500 outline-none">{{ old('deskripsi', $editingPublication?->deskripsi) }}</textarea>
+                        </div>
+                        <div class="mb-4">
+                            <label for="detail" class="block text-sm font-medium text-gray-400 mb-2">Detail publikasi (opsional)</label>
+                            <textarea id="detail" name="detail" maxlength="50000" rows="8" placeholder="Tuliskan isi lengkap kegiatan atau berita..." class="w-full bg-black border border-zinc-700 rounded px-4 py-2 text-white focus:border-yellow-500 outline-none">{{ old('detail', $editingPublication->detail ?? '') }}</textarea>
+                            <p class="mt-1 text-xs text-gray-400">Tampil setelah deskripsi saat pengunjung membuka publikasi.</p>
                         </div>
                         @if($editingPublication?->image_url)
                         <img src="{{ asset($editingPublication->image_url) }}" alt="" class="w-full aspect-video object-cover mb-4">
                         @endif
                         <div class="mb-4">
-                            <label for="foto" class="block text-sm font-medium text-gray-400 mb-2">{{ $editingPublication?->image_url ? 'Ganti gambar (opsional)' : 'Gambar (opsional)' }}</label>
+                            <label for="foto" class="block text-sm font-medium text-gray-400 mb-2">{{ $editingPublication?->image_url ? 'Ganti sampul (opsional)' : 'Foto sampul (opsional)' }}</label>
                             <input id="foto" type="file" name="foto" accept="image/png, image/jpeg, image/webp" data-blob-folder="publikasi" class="w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-yellow-500 file:text-black hover:file:bg-yellow-400">
                         </div>
+                        <fieldset class="mb-6 min-w-0 space-y-3" data-documentation>
+                            <legend class="mb-2 text-sm font-medium text-gray-300">Dokumentasi (opsional)</legend>
+                            @if(!empty($editingPublication->dokumentasi))
+                                <div class="grid grid-cols-2 gap-3">
+                                    @foreach($editingPublication->dokumentasi as $photo)
+                                        <label class="cursor-pointer rounded-lg border border-zinc-700 p-2 has-checked:border-red-400">
+                                            <img src="{{ asset($photo) }}" alt="Dokumentasi {{ $loop->iteration }}" class="h-24 w-full object-contain">
+                                            <span class="mt-2 flex items-center gap-2 text-sm text-red-300">
+                                                <input type="checkbox" name="hapus_dokumentasi[]" value="{{ $photo }}" class="accent-red-500"
+                                                       @checked(in_array($photo, (array) old('hapus_dokumentasi', []), true))>
+                                                Hapus
+                                            </span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                                <p class="text-xs text-gray-400">Foto yang dicentang akan dihapus saat perubahan disimpan.</p>
+                            @endif
+                            <label for="dokumentasi" class="block text-sm text-gray-400">Tambah foto dokumentasi</label>
+                            <input id="dokumentasi" name="dokumentasi[]" type="file" multiple accept="image/png,image/jpeg,image/webp"
+                                   data-blob-folder="dokumentasi" data-url-field="dokumentasi_url[]" data-limit="{{ $maxDocumentationPhotos }}" aria-describedby="petunjuk-foto"
+                                   class="w-full text-sm text-gray-400 file:mr-3 file:rounded file:bg-yellow-500 file:px-4 file:py-2 file:font-semibold file:text-black hover:file:bg-yellow-400">
+                            <p id="petunjuk-foto" class="text-xs leading-relaxed text-gray-400">Bisa pilih beberapa foto sekaligus. Maksimal {{ $maxDocumentationPhotos }} foto JPG, PNG, atau WebP, masing-masing 5 MB setelah kompresi.</p>
+                            <div class="grid grid-cols-2 gap-3 empty:hidden" data-previews></div>
+                            <template>
+                                <div class="rounded-lg border border-zinc-700 p-2">
+                                    <img class="h-24 w-full object-contain" alt="">
+                                    <button type="button" class="mt-2 text-sm text-yellow-400 hover:underline">Batalkan</button>
+                                </div>
+                            </template>
+                        </fieldset>
                         <button type="submit" class="w-full bg-yellow-500 text-black font-bold py-2 rounded hover:bg-yellow-400 transition">{{ $editingPublication ? 'Simpan Perubahan' : 'Simpan Publikasi' }}</button>
                         @if($editingPublication)
                         <a href="{{ route('admin.dashboard', ['tab' => 'publikasi']) }}" class="block text-center text-sm text-gray-400 hover:text-white mt-3">Batal edit</a>
@@ -619,7 +654,10 @@
                             <tbody>
                                 @forelse($publications as $publication)
                                 <tr class="hover:bg-zinc-800/40 transition">
-                                    <td class="p-4 border-b border-zinc-800 font-medium text-white">{{ $publication->judul }}</td>
+                                    <td class="p-4 border-b border-zinc-800 font-medium text-white">
+                                        <a class="hover:text-yellow-400 hover:underline" href="{{ route('publication.detail', $publication->id) }}">{{ $publication->judul }}</a>
+                                        <span class="mt-1 block text-xs text-gray-400">{{ count($publication->dokumentasi ?? []) }} foto dokumentasi</span>
+                                    </td>
                                     <td class="p-4 border-b border-zinc-800 text-sm text-gray-400">{{ $publication->kategori }}</td>
                                     <td class="p-4 border-b border-zinc-800 text-sm text-gray-400">{{ $publication->tanggal?->format('d/m/Y') ?? '-' }}</td>
                                     <td class="p-4 border-b border-zinc-800">

@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HmveController::class, 'index'])->name('home');
 Route::get('/bergabung', [HmveController::class, 'join'])->name('join');
 Route::get('/unit/{slug}', [HmveController::class, 'detailUnit'])->name('unit.detail');
+Route::get('/publikasi/{publication}', [HmveController::class, 'detailPublication'])
+    ->whereNumber('publication')->name('publication.detail');
 
 Route::get('/control-panel/login', [AdminAuthController::class, 'create'])->name('admin.login');
 Route::post('/control-panel/login', [AdminAuthController::class, 'store'])
