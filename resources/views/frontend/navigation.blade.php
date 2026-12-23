@@ -9,6 +9,7 @@
         </summary>
         <div data-menu-panel class="nav-panel left-0 w-72">
             <a href="#struktur">Ringkasan Struktur</a>
+            <a href="#arsip-kabinet">Arsip Kabinet</a>
             @foreach(['Biro' => $biros, 'Divisi' => $divisis] as $group => $items)
                 @if($items->isNotEmpty())
                     <p class="nav-group">{{ $group }}</p>
@@ -73,6 +74,7 @@
                 <a href="#tentang">Profil HMVE</a>
             @endif
             <a href="#struktur">Struktur Organisasi</a>
+            <a href="#arsip-kabinet">Arsip Kabinet</a>
             @if($publications->isNotEmpty())
                 <a href="#publikasi">Kabar, Kegiatan & Karya</a>
             @endif

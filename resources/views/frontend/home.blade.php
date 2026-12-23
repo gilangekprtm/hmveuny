@@ -210,6 +210,41 @@
             <p class="text-muted">Belum ada Biro atau Divisi.</p>
         @endif
     </section>
+
+    <section id="arsip-kabinet" class="site-frame site-spacing rounded-[1.75rem] bg-mint py-10 lg:py-16" aria-labelledby="judul-arsip">
+        <div class="site-content">
+            <div data-reveal>
+                <p class="section-label">Riwayat Kepengurusan</p>
+                <h2 id="judul-arsip" class="section-title">Arsip Kabinet</h2>
+            </div>
+            <div class="mt-6 grid gap-4" data-reveal-group>
+                @forelse($cabinets as $cabinet)
+                    <a href="{{ route('cabinet.detail', $cabinet['periode']) }}" data-reveal
+                       class="group flex min-w-0 flex-col gap-5 rounded-3xl border border-line bg-page p-4 transition-colors hover:border-brand-ink sm:flex-row sm:items-center sm:gap-7 sm:p-5">
+                        @if(!empty($cabinet['foto']))
+                            <img src="{{ asset($cabinet['foto']) }}" alt="" loading="lazy" class="aspect-video w-full shrink-0 rounded-2xl bg-mint object-contain sm:w-44 lg:w-60">
+                        @else
+                            <span class="circuit-pattern hidden aspect-video w-44 shrink-0 place-items-center rounded-2xl text-white sm:grid lg:w-60">
+                                <x-hmve-icon name="people" class="size-12" />
+                            </span>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <span class="inline-block rounded-full bg-accent px-3 py-1 text-xs font-bold text-forest">Periode {{ $cabinet['periode'] }}</span>
+                            <h3 class="mt-3 text-2xl font-bold tracking-tight lg:text-3xl">{{ $cabinet['nama'] }}</h3>
+                            @if(!empty($cabinet['ketua']))
+                                <p class="mt-2 text-sm text-muted">Ketua Himpunan · {{ $cabinet['ketua'] }}</p>
+                            @endif
+                        </div>
+                        <span class="flex items-center gap-2 text-sm font-bold text-brand-ink sm:pr-3">
+                            Lihat kabinet <x-hmve-icon name="right" class="size-4 transition-transform group-hover:translate-x-1" />
+                        </span>
+                    </a>
+                @empty
+                    <p class="text-muted">Belum ada arsip kabinet yang diterbitkan.</p>
+                @endforelse
+            </div>
+        </div>
+    </section>
 @endsection
 
 @section('footer')
@@ -239,6 +274,7 @@
                     <ul class="grid gap-3">
                         <li><a href="#struktur">Pembina & Pimpinan</a></li>
                         <li><a href="#unit">Biro & Divisi</a></li>
+                        <li><a href="#arsip-kabinet">Arsip Kabinet</a></li>
                         @if($showJoin)
                             <li><a href="{{ route('join') }}">Bergabung dengan HMVE</a></li>
                         @endif
@@ -263,7 +299,7 @@
                 </div>
             </div>
             <div class="flex items-center justify-between gap-5 border-t border-white/20 py-6 text-xs sm:text-sm">
-                <p>© {{ date('Y') }} Himpunan Mahasiswa Vokasi Elektro-Elektronika.</p>
+                <x-hmve-credit class="text-accent" />
                 <a href="#top" aria-label="Kembali ke atas" class="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-forest hover:bg-white">
                     <x-hmve-icon name="down" class="rotate-180" />
                 </a>

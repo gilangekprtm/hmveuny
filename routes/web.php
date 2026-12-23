@@ -12,6 +12,8 @@ Route::get('/bergabung', [HmveController::class, 'join'])->name('join');
 Route::get('/unit/{slug}', [HmveController::class, 'detailUnit'])->name('unit.detail');
 Route::get('/publikasi/{publication}', [HmveController::class, 'detailPublication'])
     ->whereNumber('publication')->name('publication.detail');
+Route::get('/arsip-kabinet/{period}', [HmveController::class, 'detailCabinet'])
+    ->where('period', '[0-9]{4}(?:-[0-9]{4})?')->name('cabinet.detail');
 
 Route::get('/control-panel/login', [AdminAuthController::class, 'create'])->name('admin.login');
 Route::post('/control-panel/login', [AdminAuthController::class, 'store'])
@@ -36,6 +38,9 @@ Route::prefix('control-panel')->middleware(EnsureAdminAuthenticated::class)->gro
     Route::post('/publikasi', [HmveController::class, 'storePublication'])->name('admin.publication.store');
     Route::put('/publikasi/{publication}', [HmveController::class, 'updatePublication'])->name('admin.publication.update');
     Route::delete('/publikasi/{publication}', [HmveController::class, 'destroyPublication'])->name('admin.publication.destroy');
+    Route::post('/arsip-kabinet', [HmveController::class, 'saveCabinet'])->name('admin.cabinet.store');
+    Route::put('/arsip-kabinet/{period}', [HmveController::class, 'saveCabinet'])->name('admin.cabinet.update');
+    Route::delete('/arsip-kabinet/{period}', [HmveController::class, 'destroyCabinet'])->name('admin.cabinet.destroy');
 
     // Biro & Divisi
     Route::post('/unit', [HmveController::class, 'storeUnit'])->name('admin.unit.store');

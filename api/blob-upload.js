@@ -1,6 +1,6 @@
 import { handleUpload } from '@vercel/blob/client';
 
-const allowedFolders = new Set(['hero', 'unit', 'pembina', 'pimpinan', 'anggota', 'publikasi', 'dokumentasi']);
+const allowedFolders = new Set(['hero', 'unit', 'pembina', 'pimpinan', 'anggota', 'publikasi', 'dokumentasi', 'kabinet']);
 const maxUploadSize = 10 * 1024 * 1024;
 
 export default async function handler(request, response) {

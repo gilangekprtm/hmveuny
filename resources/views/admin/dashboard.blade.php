@@ -15,7 +15,7 @@
         <div class="flex h-14 shrink-0 items-center justify-center border-b border-yellow-500/20 sm:h-16">
             <h1 class="text-lg font-bold tracking-widest text-white sm:text-xl">C-PANEL HMVE</h1>
         </div>
-        <nav class="flex shrink-0 gap-2 overflow-x-auto px-3 py-3 md:flex-1 md:flex-col md:gap-0 md:space-y-2 md:overflow-visible md:px-4 md:py-6">
+        <nav class="flex shrink-0 gap-2 overflow-x-auto px-3 py-3 md:min-h-0 md:flex-1 md:flex-col md:gap-0 md:space-y-2 md:overflow-y-auto md:px-4 md:py-6">
             <a href="{{ route('admin.dashboard', ['tab' => 'unit']) }}" class="flex shrink-0 items-center space-x-3 whitespace-nowrap rounded-lg px-4 py-3 transition md:shrink md:whitespace-normal {{ $tab == 'unit' ? 'bg-yellow-500 text-black font-bold' : 'hover:bg-zinc-800 text-gray-400 hover:text-white' }}">
                 <i class="fa-solid fa-layer-group"></i>
                 <span>Biro & Divisi</span>
@@ -40,6 +40,10 @@
                 <i class="fa-solid fa-newspaper"></i>
                 <span>Publikasi</span>
             </a>
+            <a href="{{ route('admin.dashboard', ['tab' => 'arsip']) }}" class="flex shrink-0 items-center space-x-3 whitespace-nowrap rounded-lg px-4 py-3 transition md:shrink md:whitespace-normal {{ $tab == 'arsip' ? 'bg-yellow-500 text-black font-bold' : 'hover:bg-zinc-800 text-gray-400 hover:text-white' }}">
+                <i class="fa-solid fa-box-archive"></i>
+                <span>Arsip Kabinet</span>
+            </a>
             <a href="{{ route('admin.dashboard', ['tab' => 'users']) }}" class="flex shrink-0 items-center space-x-3 whitespace-nowrap rounded-lg px-4 py-3 transition md:shrink md:whitespace-normal {{ $tab == 'users' ? 'bg-yellow-500 text-black font-bold' : 'hover:bg-zinc-800 text-gray-400 hover:text-white' }}">
                 <i class="fa-solid fa-user-shield"></i>
                 <span>Pengguna</span>
@@ -56,7 +60,7 @@
     <main class="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto md:h-screen">
         <header class="sticky top-0 z-10 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-yellow-500/20 bg-zinc-900/50 px-4 py-3 backdrop-blur sm:px-8 sm:py-0">
             <h2 class="text-base font-semibold uppercase tracking-wider text-white sm:text-xl">
-                Manajemen {{ ucfirst($tab) }}
+                Manajemen {{ $tab === 'arsip' ? 'Arsip Kabinet' : ucfirst($tab) }}
             </h2>
             <div class="flex items-center gap-3 sm:gap-5">
                 <div class="text-xs text-gray-400 sm:text-sm">Admin HMVE <i class="fa-solid fa-user-circle ml-1 text-yellow-500 sm:ml-2 sm:text-lg"></i></div>
@@ -561,6 +565,8 @@
                     </div>
                 </section>
             </div>
+            @elseif($tab == 'arsip')
+                @include('admin.cabinet-archives')
             @elseif($tab == 'publikasi')
             <div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
                 <section class="bg-zinc-900 border border-zinc-800 p-6 rounded-lg h-fit">

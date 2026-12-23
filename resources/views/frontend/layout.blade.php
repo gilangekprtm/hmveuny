@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#007317">
+    <meta name="author" content="Biro Kominfo HMVE">
     <script>
         // Terapkan tema sebelum browser menampilkan halaman.
         (() => {
@@ -80,7 +81,7 @@
     </main>
     @section('footer')
         <footer class="site-frame py-7 text-center text-sm text-muted">
-            © {{ date('Y') }} Himpunan Mahasiswa Vokasi Elektro-Elektronika.
+            <x-hmve-credit class="text-brand-ink" />
         </footer>
     @show
     @include('components.toast-notifications')

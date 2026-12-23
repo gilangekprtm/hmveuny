@@ -108,6 +108,21 @@ class JsonStore
         );
     }
 
+    /** @param  callable(?object): array  $changes */
+    public function updateOrCreateFirst(string $collection, callable $changes): object
+    {
+        return $this->withLock($collection, LOCK_EX, function () use ($collection, $changes): object {
+            $records = $this->readUnlocked($collection);
+            if ($records === []) {
+                return $this->appendRecord($collection, [], $changes(null));
+            }
+
+            $first = (object) $this->normalize($collection, $records[0]);
+
+            return $this->updateUnlocked($collection, $first->id, $changes($first), $records);
+        });
+    }
+
     public function delete(string $collection, int|string $id): bool
     {
         return $this->withLock($collection, LOCK_EX, function () use ($collection, $id): bool {

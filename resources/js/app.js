@@ -164,6 +164,41 @@ document.querySelectorAll('[data-photo-gallery]').forEach((gallery) => {
 	});
 });
 
+document.querySelectorAll('[data-cabinet-groups]').forEach((list) => {
+	const add = list.querySelector('[data-add-group]');
+	const groups = () => list.querySelectorAll('[data-cabinet-group]');
+	const template = list.querySelector('[data-cabinet-group]').cloneNode(true);
+	let nextIndex = groups().length;
+
+	function updateButtons() {
+		const onlyGroup = groups().length === 1;
+		list.querySelectorAll('[data-remove-group]').forEach((button) => {
+			button.hidden = onlyGroup;
+		});
+	}
+
+	add.hidden = false;
+	updateButtons();
+	add.addEventListener('click', () => {
+		const group = template.cloneNode(true);
+		group.querySelectorAll('[name]').forEach((field) => {
+			field.name = field.name.replace(/\[\d+\]/, `[${nextIndex}]`);
+			field.defaultValue = '';
+			field.value = '';
+		});
+		nextIndex++;
+		add.before(group);
+		updateButtons();
+		group.querySelector('input').focus();
+	});
+	list.addEventListener('click', (event) => {
+		if (!event.target.closest('[data-remove-group]')) return;
+		event.target.closest('[data-cabinet-group]').remove();
+		updateButtons();
+		add.focus();
+	});
+});
+
 document.querySelectorAll('[data-documentation]').forEach((group) => {
 	const input = group.querySelector('input[type="file"]');
 	const previews = group.querySelector('[data-previews]');

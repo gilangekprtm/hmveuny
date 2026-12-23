@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CabinetArchiveRequest;
 use App\Support\JsonStore;
 use App\Support\VercelBlobStore;
 use DomainException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -38,6 +40,7 @@ class HmveController extends Controller
         });
         $siteContent = $this->data->first('site_contents');
         $publications = $this->publications()->take(3);
+        $cabinets = $this->publishedCabinets($siteContent);
 
         return view('frontend.home', compact(
             'pembinas',
@@ -47,6 +50,7 @@ class HmveController extends Controller
             'unitLeaders',
             'siteContent',
             'publications',
+            'cabinets',
         ));
     }
 
@@ -73,6 +77,22 @@ class HmveController extends Controller
         abort_if($publication === null, 404);
 
         return view('frontend.publication-detail', compact('publication'));
+    }
+
+    private function publishedCabinets(?object $content): Collection
+    {
+        return collect($content->arsip_kabinet ?? [])
+            ->whereStrict('terbit', true)
+            ->sortByDesc('periode', SORT_STRING);
+    }
+
+    public function detailCabinet(string $period): View
+    {
+        $cabinet = $this->publishedCabinets($this->data->first('site_contents'))
+            ->firstWhere('periode', '===', $period);
+        abort_if($cabinet === null, 404);
+
+        return view('frontend.cabinet-detail', compact('cabinet'));
     }
 
     private function uploadFoto(Request $request, string $folder): ?string
@@ -199,6 +219,31 @@ class HmveController extends Controller
         ] : null;
         $currentUserId = (int) Auth::id();
 
+        $cabinets = collect($siteContent->arsip_kabinet ?? [])->sortByDesc('periode', SORT_STRING);
+        $editingCabinet = null;
+        $cabinetForm = [];
+        if ($tab === 'arsip' && $request->filled('periode')) {
+            $editingCabinet = $cabinets->firstWhere('periode', '===', $request->query('periode'));
+            abort_if($editingCabinet === null, 404);
+            $cabinetForm = $editingCabinet;
+        } elseif ($tab === 'arsip' && $request->boolean('salin')) {
+            $cabinetForm = [
+                'ketua' => $pimpinans->firstWhere('posisi', 'Ketua Himpunan')?->nama,
+                'wakil' => $pimpinans->firstWhere('posisi', 'Wakil Ketua Himpunan')?->nama,
+                'pembina' => $pembinas->pluck('nama')->implode("\n"),
+                'visi' => $siteContent->visi,
+                'misi' => $siteContent->misi,
+                'pengurus' => $anggotas->groupBy('unit_id')->map(function (Collection $members) {
+                    $unit = $members->first()->unit;
+
+                    return [
+                        'unit' => $unit ? $unit->kategori.' '.$unit->nama : '',
+                        'anggota' => $members->map(fn (object $member) => $member->nama.' — '.$member->jabatan)->implode("\n"),
+                    ];
+                })->values()->all(),
+            ];
+        }
+
         if ($editingPublication?->tanggal) {
             $editingPublication->tanggal = Carbon::parse($editingPublication->tanggal);
         }
@@ -213,6 +258,9 @@ class HmveController extends Controller
             'publications',
             'editingPublication',
             'maxDocumentationPhotos',
+            'cabinets',
+            'editingCabinet',
+            'cabinetForm',
             'editingUnit',
             'editingPimpinan',
             'editingAnggota',
@@ -285,6 +333,61 @@ class HmveController extends Controller
 
         if (is_file($absolutePath) && ! unlink($absolutePath)) {
             throw new \RuntimeException("Unable to delete image [{$absolutePath}].");
+        }
+    }
+
+    public function saveCabinet(CabinetArchiveRequest $request, ?string $period = null): RedirectResponse
+    {
+        $entry = $request->safe()->except(['foto', 'hapus_foto']);
+        $entry['terbit'] = $request->boolean('terbit');
+        $entry['pengurus'] ??= [];
+        $photo = $this->uploadFoto($request, 'kabinet');
+        if ($photo !== null || $request->boolean('hapus_foto')) {
+            $entry['foto'] = $photo;
+        }
+
+        try {
+            $this->changeCabinet($period, $entry);
+        } catch (\Throwable $error) {
+            if ($photo && config('uploads.driver') === 'local') {
+                $this->deleteUploadedPhoto($photo, 'kabinet');
+            }
+            throw $error;
+        }
+
+        return redirect()->route('admin.dashboard', ['tab' => 'arsip'])
+            ->with('success', $entry['terbit'] ? 'Arsip kabinet diterbitkan.' : 'Draf arsip kabinet disimpan.');
+    }
+
+    public function destroyCabinet(string $period): RedirectResponse
+    {
+        $this->changeCabinet($period, null);
+
+        return redirect()->route('admin.dashboard', ['tab' => 'arsip'])->with('success', 'Arsip kabinet dihapus.');
+    }
+
+    private function changeCabinet(?string $period, ?array $entry): void
+    {
+        $previousPhoto = null;
+        $content = $this->data->updateOrCreateFirst('site_contents', function (?object $content) use ($period, $entry, &$previousPhoto) {
+            $archives = collect($content->arsip_kabinet ?? []);
+            $existing = $archives->firstWhere('periode', '===', $period);
+            abort_if($period !== null && $existing === null, 404);
+            $previousPhoto = $existing['foto'] ?? null;
+            $remaining = $archives->reject(fn (array $archive) => $archive['periode'] === $period);
+
+            if ($entry !== null) {
+                if ($remaining->containsStrict('periode', $entry['periode'])) {
+                    throw ValidationException::withMessages(['periode' => 'Periode ini sudah diarsipkan. Pilih Edit untuk memperbaruinya.']);
+                }
+                $remaining->push(array_replace($existing ?? [], $entry));
+            }
+
+            return ['arsip_kabinet' => $remaining->values()->all()];
+        });
+
+        if ($previousPhoto && ! in_array($previousPhoto, array_column($content->arsip_kabinet, 'foto'), true)) {
+            rescue(fn () => $this->deleteUploadedPhoto($previousPhoto, 'kabinet'));
         }
     }
 
