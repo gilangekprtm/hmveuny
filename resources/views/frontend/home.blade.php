@@ -51,7 +51,7 @@
         ])>
             <div data-reveal>
                 <p class="section-label">Profil Himpunan</p>
-                <h2 class="section-title">Mengenal <span class="text-brand-ink">HMVE</span></h2>
+                <h2 class="section-title">Mengenal <span class="text-brand-ink">Kabinet Sinergi Karsa</span></h2>
                 @if($siteContent->sejarah)
                     <p class="mt-5 leading-relaxed whitespace-pre-line text-muted">{{ $siteContent->sejarah }}</p>
                 @endif
